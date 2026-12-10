@@ -11,8 +11,12 @@ public class ItemButton extends Button {
         super(xIn, yIn, 16, 16, Component.empty(), action, DEFAULT_NARRATION);
     }
 
-    @Override
+    // Minecraft 26.2 and 26.3 pass mouse coordinates and partial ticks separately.
     protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+        extractContents(graphics);
+    }
+
+    protected void extractContents(GuiGraphicsExtractor graphics) {
         this.alpha = 200.0F;
         graphics.item(new ItemStack(Blocks.GRASS_BLOCK), getX(), getY());
         this.alpha = 1.0F;

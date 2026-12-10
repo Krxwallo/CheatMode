@@ -1,5 +1,6 @@
 package io.github.krxwallo.cheatmode.events;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import io.github.krxwallo.cheatmode.config.Config;
 import io.github.krxwallo.cheatmode.gui.button.ItemButton;
 import io.github.krxwallo.cheatmode.options.CheatModeOptions;
@@ -90,7 +91,7 @@ public final class Hooks {
         if (screen instanceof InventoryScreen invScreen) {
             if (Config.CLIENT.instantCreativeInventory.get()) creative();
             else {
-                button = new ItemButton(invScreen.getGuiLeft() + 77, invScreen.getGuiTop() + 30, b -> creative());
+                button = new ItemButton(invScreen.getLeftPos() + 77, invScreen.getTopPos() + 30, b -> creative());
                 button.setTooltip(Tooltip.create(Component.translatable("gui.cheatmode.open_creative_inventory").withStyle(ChatFormatting.GOLD)));
                 addButton(invScreen, button);
             }
@@ -130,8 +131,9 @@ public final class Hooks {
 
     private static void addButton(Screen screen, Button button) {
         screen.renderables.add(button);
+        // The overlay needs to receive clicks before the inventory widgets beneath it.
         //noinspection unchecked
-        ((java.util.List<GuiEventListener>) screen.children()).add(button);
+        ((List<GuiEventListener>) screen.children()).addFirst(button);
     }
 
     private static <T extends GuiEventListener & NarratableEntry> void addWidget(Screen screen, T widget) {
@@ -212,8 +214,8 @@ public final class Hooks {
     public static void onChatKeyPressed(ScreenEvent.KeyPressed.Pre event) {
         if (!(event.getScreen() instanceof ChatScreen screen)) return;
 
-        int keyCode = event.getKeyCode();
-        if (keyCode != 264 && keyCode != 265) return;
+        var key = event.getKeyEvent();
+        if (!key.isUp() && !key.isDown()) return;
 
         List<AbstractWidget> widgets = chatOptionWidgets.get(screen);
         if (widgets == null || widgets.isEmpty()) return;
@@ -227,7 +229,7 @@ public final class Hooks {
         ((List<GuiEventListener>) screen.children()).removeAll(widgets);
         narratables(screen).removeAll(widgets);
 
-        screen.moveInHistory(keyCode == 265 ? -1 : 1);
+        screen.moveInHistory(key.isUp() ? -1 : 1);
         restoreChatInputFocus(screen);
 
         //noinspection unchecked
@@ -240,7 +242,7 @@ public final class Hooks {
     @SubscribeEvent
     public static void onChatMouseButtonReleased(ScreenEvent.MouseButtonReleased.Post event) {
         if (!(event.getScreen() instanceof ChatScreen screen)) return;
-        if (event.getButton() != 0 || !event.wasReleaseHandled()) return;
+        if (!event.wasReleaseHandled() || event.getButton() != InputConstants.getKey("key.mouse.left").getValue()) return;
 
         List<AbstractWidget> widgets = chatOptionWidgets.get(screen);
         if (widgets == null || widgets.isEmpty()) return;
